@@ -1,0 +1,12 @@
+
+services:
+  api:
+    build: .
+    command: ["/bin/sh", "-c", "./rust-multithread-training"]
+    container_name: rust-multithread-training-api
+    restart: always
+    environment:
+      RUST_LOG: "debug"
+      APP_ENV: "development"
+    ports:
+      - "8080:8080"
