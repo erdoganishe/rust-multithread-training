@@ -13,7 +13,7 @@ use tokio::net::TcpListener;
 use tracing::{Level, info};
 use tracing_subscriber::FmtSubscriber;
 
-use crate::tasks::{AppState, read_handler, spawn_task, write_handler};
+use crate::tasks::{AppState, deadlock, fixed, read_handler, spawn_task, write_handler};
 
 pub mod tasks;
 
@@ -26,12 +26,17 @@ async fn main() -> eyre::Result<()> {
     tracing::subscriber::set_global_default(subscriber).expect("setting tracing subscriber failed");
     let state = AppState {
         data: Arc::new(RwLock::new("initial".into())),
+        lock_a: Arc::new(RwLock::new(0)),
+        lock_b: Arc::new(RwLock::new(0)),
     };
+
     let app = Router::new()
         .route("/health", get(health_check))
         .route("/spawn_bg_task", get(spawn_task))
         .route("/write", get(write_handler))
         .route("/read", get(read_handler))
+        .route("/deadlock", get(deadlock))
+        .route("/deadlock_fix", get(fixed))
         .with_state(state)
         .fallback(fallback)
         .layer(axum::middleware::from_fn(tracing_middleware));
@@ -64,3 +69,5 @@ async fn tracing_middleware(req: Request<Body>, next: Next) -> Response<Body> {
 
     res
 }
+
+
